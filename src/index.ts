@@ -899,9 +899,13 @@ class SpecBuilder {
 
         // Map response
         if (!explicit?.responseSchema && resName && this.interfaces.has(resName)) {
-          paths[route][method].responses['200'].content['application/json'].schema = {
-            $ref: `#/components/schemas/${resName}`,
-          };
+          // Only successful responses with a body have content, and 200 may not be one
+          Object.values<any>(paths[route][method].responses).forEach((response) => {
+            if (!response.content) return;
+            response.content['application/json'].schema = {
+              $ref: `#/components/schemas/${resName}`,
+            };
+          });
         }
       });
     });
