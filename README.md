@@ -97,7 +97,7 @@ The `201` comes from `res.status(201)`, the request body from the third type arg
 
 ## Requirements
 
-- Node.js 18 or newer. Node.js 22 or 24 is recommended for development.
+- Node.js 20, or 22 or newer. Node.js 22 or 24 is recommended for development.
 - Express 4.17 or newer. Express 5 is supported and recommended for new applications.
 - TypeScript 5 or newer in the application being scanned.
 

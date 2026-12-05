@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "swagger-ui-express": "^5.0.1",
-    "ts-morph": "^27.0.2"
+    "ts-morph": "^28.0.0"
   },
   "peerDependencies": {
     "express": ">=4.17.1"
@@ -83,6 +83,6 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^20 || >=22"
   }
 }
