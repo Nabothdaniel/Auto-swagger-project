@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
 ### Changed
 
 - Reduce the published package size by no longer shipping source maps, and remove an unused internal module.
