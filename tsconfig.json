@@ -3,8 +3,6 @@
     "target": "ES2020",
     "module": "CommonJS",
     "declaration": true,
-    "sourceMap": true,
-    "inlineSources": true,
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -20,5 +18,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "tests", "**/*.test.ts", "server.ts", "usage/**/*"]
+  "exclude": ["node_modules", "dist", "tests", "**/*.test.ts", "server.ts"]
 }
