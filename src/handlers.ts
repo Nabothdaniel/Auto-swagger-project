@@ -14,13 +14,14 @@ import { SchemaConverter } from './schema';
 export interface HandlerSchemas {
   request?: any;
   response?: any;
-  /** OpenAPI schemas for path parameters, keyed by parameter name. */
+  /** Schemas for path parameters typed as string literals, keyed by parameter name. */
   params?: Record<string, any>;
   statusCodes?: number[];
 }
 
-// Positions of the body types in Request<Params, ResBody, ReqBody, Query> and
+// Positions of the types in Request<Params, ResBody, ReqBody, Query> and
 // Response<ResBody>.
+const REQUEST_PARAMS = 0;
 const REQUEST_RES_BODY = 1;
 const REQUEST_REQ_BODY = 2;
 const RESPONSE_RES_BODY = 0;
@@ -123,7 +124,7 @@ function collectHandlerTypes(
     try {
       const schemas = readHandlerSchemas(route.handlers[route.handlers.length - 1], converter);
       if (route.statusCodes) schemas.statusCodes = route.statusCodes;
-      if (schemas.request || schemas.response || schemas.statusCodes) {
+      if (schemas.params || schemas.request || schemas.response || schemas.statusCodes) {
         table.set(filePath, route.receiver, route.method, route.path, schemas);
       }
     } catch (error) {
@@ -148,31 +149,38 @@ function readHandlerSchemas(handler: Node, converter: SchemaConverter): HandlerS
   const responseBody =
     specified(responseArgs[RESPONSE_RES_BODY]) ?? specified(requestArgs[REQUEST_RES_BODY]);
 
-  // Path parameters come from the first type argument of Request<Params, ...>
-  // (or RequestHandler<Params, ...>). Read each property's schema so literal
-  // unions and branded string types are documented instead of a bare string.
-  const paramsType = specified(requestArgs[0]);
-  let params: Record<string, any> | undefined;
-  if (paramsType) {
-    const properties = paramsType.getProperties();
-    if (properties.length > 0) {
-      params = {};
-      properties.forEach((prop) => {
-        const declaration = prop.getDeclarations()[0];
-        const propType = declaration ? prop.getTypeAtLocation(declaration) : undefined;
-        if (propType) {
-          params![prop.getName()] = converter.reference(propType);
-        }
-      });
-      if (Object.keys(params).length === 0) params = undefined;
-    }
-  }
+  const params = readParamSchemas(specified(requestArgs[REQUEST_PARAMS]), handler, converter);
 
   return {
     ...(params && { params }),
     ...(requestBody && { request: converter.reference(requestBody) }),
     ...(responseBody && { response: converter.reference(responseBody) }),
   };
+}
+
+/**
+ * Schemas for the path parameters that narrow the default `string`: string
+ * literals, unions of them, and string enums. Other types are skipped before
+ * conversion so they never reach the schema registry. A path value is always a
+ * string, and a branded string has no OpenAPI form beyond `string`.
+ */
+function readParamSchemas(
+  paramsType: Type | undefined,
+  handler: Node,
+  converter: SchemaConverter
+): Record<string, any> | undefined {
+  const entries: [string, any][] = [];
+
+  paramsType?.getProperties().forEach((property) => {
+    // Optional parameters include undefined, which a present path value never is
+    const type = property.getTypeAtLocation(handler).getNonNullableType();
+    const members = type.isUnion() ? type.getUnionTypes() : [type];
+    if (members.every((member) => member.isStringLiteral())) {
+      entries.push([property.getName(), converter.reference(type)]);
+    }
+  });
+
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /**

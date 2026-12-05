@@ -36,9 +36,8 @@ export interface RouteInfo {
   requestSchema?: Record<string, any>;
   responseSchema?: Record<string, any>;
   /**
-   * OpenAPI schemas for the route's path parameters, keyed by parameter name.
-   * Derived from the handler's `Request<Params, ...>` (or `RequestHandler<...>`)
-   * type argument. Missing entries fall back to `{ type: 'string' }`.
+   * Schemas for path parameters typed as string literals or string enums in the
+   * handler's params type, keyed by name. Other parameters are plain strings.
    */
   paramSchemas?: Record<string, any>;
   /** Status codes the handler sends, read from numeric literals. Defaults to 200. */

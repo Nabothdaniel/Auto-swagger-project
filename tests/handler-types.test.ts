@@ -64,6 +64,41 @@ describe('handler type inference', () => {
     ]);
   });
 
+  it('reads path parameters when the handler has no other type information', () => {
+    expect(spec.paths['/shipments/{status}'].get.parameters[0].schema).toEqual(ref('OrderStatus'));
+  });
+
+  it('documents string enums and mapped params types', () => {
+    expect(spec.paths['/regions/{region}'].get.parameters[0].schema).toEqual(ref('Region'));
+    expect(spec.components.schemas.Region).toEqual({
+      oneOf: [
+        { type: 'string', enum: ['north'] },
+        { type: 'string', enum: ['south'] },
+      ],
+    });
+    expect(spec.paths['/picked/{status}'].get.parameters[0].schema).toEqual({
+      oneOf: [
+        { type: 'string', enum: ['new'] },
+        { type: 'string', enum: ['used'] },
+      ],
+    });
+  });
+
+  it('keeps a string schema for params that are not string literals', () => {
+    const parameters = spec.paths['/rejected/{sku}/{numeric}/{priority}/{filter}/{mixed}'].get
+      .parameters as any[];
+
+    expect(parameters.map((parameter) => parameter.schema)).toEqual(
+      Array(5).fill({ type: 'string' })
+    );
+  });
+
+  it('does not register schemas for rejected params types', () => {
+    for (const name of ['Sku', 'NumericId', 'Priority', 'Filter']) {
+      expect(spec.components.schemas).not.toHaveProperty(name);
+    }
+  });
+
   it('registers referenced types that live outside routesDir', () => {
     const schemas = spec.components.schemas;
     expect(schemas.ProductInput).toEqual({

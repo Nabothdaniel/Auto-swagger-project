@@ -223,6 +223,20 @@ When a handler has no body types, the scanner falls back to naming conventions: 
 
 Resolving handler types loads the Express type definitions, which adds roughly two to three seconds to each scan. Set `inferHandlerTypes: false` to skip it and rely on naming conventions only.
 
+## Path parameters
+
+With `inferHandlerTypes` enabled, the first type argument of `Request` or `RequestHandler` narrows a path parameter:
+
+```typescript
+type OrderStatus = 'open' | 'shipped';
+
+router.get('/orders/:status/:id', (req: Request<{ status: OrderStatus; id: string }>, res) => {
+  res.json({});
+});
+```
+
+`status` references the `OrderStatus` schema and `id` stays a string. String literals, unions of them, and string enums are documented this way. Every other parameter, including `number` and branded strings, is documented as `{ "type": "string" }`, because Express passes path values as strings.
+
 ## Response status codes
 
 Each operation lists the status codes its handler sends. These calls are read from the handler body:
@@ -380,7 +394,6 @@ The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion
 These are not supported yet. Pull requests are welcome; see the open issues.
 
 - Query parameters are not documented. The fourth type argument of `Request<Params, ResBody, ReqBody, Query>` is not read.
-- Path parameters are always documented as `type: string`, even when the first type argument of `Request` gives them another type.
 - The specification is served only through Swagger UI and `getSpec()`. There is no built-in route for the raw JSON document; [add your own](#serve-the-specification-as-json).
 - Schemas declared with validation libraries such as zod or joi are not read. Only TypeScript interfaces and type aliases produce schemas.
 - Handler types are resolved only when `@types/express` can be found from the scanned files. Otherwise the scanner falls back to naming conventions, and bodies without a matching type are documented as `{ "type": "object" }`.
