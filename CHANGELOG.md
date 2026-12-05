@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Split a union response such as `Response<User | ErrorBody>` by status code. `User` is documented on the success status and `ErrorBody` on the error statuses that send it, instead of the whole union on every success status. The union is kept when a sent value cannot be tied to one status and one member.
+
 ### Changed
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.

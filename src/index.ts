@@ -570,6 +570,7 @@ class RouteScanner {
             ...(handler?.response && { responseSchema: handler.response }),
             ...(handler?.params && { paramSchemas: handler.params }),
             ...(statusCodes && { statusCodes }),
+            ...(handler?.statusResponses && { statusResponses: handler.statusResponses }),
           });
 
           if (this.options.debugMode) {
@@ -839,7 +840,8 @@ class SpecBuilder {
 
   /**
    * One response per detected status code, or a single 200 when none was found.
-   * Only successful codes that carry a body get JSON content.
+   * Successful codes that carry a body get JSON content. Other codes get it only
+   * when a union response type shows which member they send.
    */
   private buildResponses(route: RouteInfo): Record<string, any> {
     const responses: Record<string, any> = {};
@@ -848,13 +850,11 @@ class SpecBuilder {
       const description = code === 200 ? 'Success' : (STATUS_CODES[code] ?? 'Response');
       const hasBody = code >= 200 && code < 300 && !BODYLESS_STATUS_CODES.includes(code);
 
-      responses[code] = hasBody
-        ? {
-            description,
-            content: {
-              'application/json': { schema: route.responseSchema ?? { type: 'object' } },
-            },
-          }
+      const sent = BODYLESS_STATUS_CODES.includes(code) ? undefined : route.statusResponses?.[code];
+      const schema = sent ?? (hasBody ? (route.responseSchema ?? { type: 'object' }) : undefined);
+
+      responses[code] = schema
+        ? { description, content: { 'application/json': { schema } } }
         : { description };
     });
 
