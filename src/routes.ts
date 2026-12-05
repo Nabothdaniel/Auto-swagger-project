@@ -5,6 +5,7 @@
  */
 
 import { Node, Project, SourceFile, SyntaxKind } from 'ts-morph';
+import { ignoresRequestBody } from './requests';
 import { detectStatusCodes } from './responses';
 
 export interface RouteCall {
@@ -17,6 +18,8 @@ export interface RouteCall {
   handlers: Node[];
   /** Status codes the handlers send, when any could be read. */
   statusCodes?: number[];
+  /** Set when no handler can read the request body. */
+  ignoresBody?: boolean;
 }
 
 export const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'];
@@ -69,6 +72,7 @@ export function findRouteCalls(sourceFile: SourceFile, followReferences = false)
         path: declaredPath,
         handlers,
         ...(statusCodes && { statusCodes }),
+        ...(ignoresRequestBody(handlers, followReferences) && { ignoresBody: true }),
       },
     });
   });

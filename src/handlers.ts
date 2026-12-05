@@ -17,6 +17,7 @@ export interface HandlerSchemas {
   /** Schemas for path parameters typed as string literals, keyed by parameter name. */
   params?: Record<string, any>;
   statusCodes?: number[];
+  ignoresBody?: boolean;
 }
 
 // Positions of the types in Request<Params, ResBody, ReqBody, Query> and
@@ -124,7 +125,8 @@ function collectHandlerTypes(
     try {
       const schemas = readHandlerSchemas(route.handlers[route.handlers.length - 1], converter);
       if (route.statusCodes) schemas.statusCodes = route.statusCodes;
-      if (schemas.params || schemas.request || schemas.response || schemas.statusCodes) {
+      if (route.ignoresBody) schemas.ignoresBody = true;
+      if (Object.keys(schemas).length > 0) {
         table.set(filePath, route.receiver, route.method, route.path, schemas);
       }
     } catch (error) {

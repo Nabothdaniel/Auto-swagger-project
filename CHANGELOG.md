@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.
 
+### Fixed
+
+- Stop documenting a required request body on `POST`, `PUT`, and `PATCH` operations whose handlers never read it. The body is kept whenever it is typed, matches a naming convention, or might be read. `RouteInfo` gains an optional `ignoresBody` field.
+
 ### Security
 
 - Upgrade `ts-morph` to 28, which resolves the moderate `minimatch` advisories that `npm audit` reported for installs of this package.

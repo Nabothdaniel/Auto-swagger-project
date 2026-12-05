@@ -223,6 +223,8 @@ When a handler has no body types, the scanner falls back to naming conventions: 
 
 Resolving handler types loads the Express type definitions, which adds roughly two to three seconds to each scan. Set `inferHandlerTypes: false` to skip it and rely on naming conventions only.
 
+`POST`, `PUT`, and `PATCH` operations are documented with a request body unless the code shows that none is read: every handler and middleware on the route uses only parts of the request such as `params`, `query`, and `headers`. A declared body type or a matching `CreateUserRequest` style interface keeps the body. So does anything the scanner cannot inspect, including wrappers such as `asyncHandler(fn)` and passing `req` to another function. Middleware added with `use()` is not inspected. With `inferHandlerTypes` disabled, only inline handlers are inspected.
+
 ## Path parameters
 
 With `inferHandlerTypes` enabled, the first type argument of `Request` or `RequestHandler` narrows a path parameter:

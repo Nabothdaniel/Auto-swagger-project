@@ -23,6 +23,8 @@ The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi
 - Type handlers with `Request<Params, ResBody, ReqBody>`, `Response<ResBody>`, or
   `RequestHandler<Params, ResBody, ReqBody>`.
 - Describe bodies with TypeScript interfaces or type aliases.
+- For a `POST` without a body, leave `req` unused or type it as
+  `Request<Params, ResBody, never>`.
 - Send explicit statuses: `res.status(201).json(body)`, `res.sendStatus(204)`.
   Constants, enum members, and numeric literal unions are read. A value typed as
   `number` is ignored.

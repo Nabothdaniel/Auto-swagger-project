@@ -44,6 +44,8 @@ export interface RouteInfo {
   paramSchemas?: Record<string, any>;
   /** Status codes the handler sends, read from numeric literals. Defaults to 200. */
   statusCodes?: number[];
+  /** Set when no handler can read the request body, so none is documented. */
+  ignoresBody?: boolean;
 }
 
 export interface SwaggerSpec {
