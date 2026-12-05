@@ -570,6 +570,7 @@ class RouteScanner {
             ...(handler?.response && { responseSchema: handler.response }),
             ...(handler?.params && { paramSchemas: handler.params }),
             ...(statusCodes && { statusCodes }),
+            ...((route.ignoresBody || handler?.ignoresBody) && { ignoresBody: true }),
           });
 
           if (this.options.debugMode) {
@@ -798,7 +799,12 @@ class SpecBuilder {
 
   private buildOperation(route: RouteInfo): any {
     const method = route.method.toUpperCase();
-    const hasRequestBody = ['POST', 'PUT', 'PATCH'].includes(method);
+    // A declared type or a matching interface name describes a body even when unread
+    const hasRequestBody =
+      ['POST', 'PUT', 'PATCH'].includes(method) &&
+      (!route.ignoresBody ||
+        route.requestSchema !== undefined ||
+        this.getInterfaceNames(method, this.getRouteNameCandidates(route.path))[0] !== '');
 
     const operation: any = {
       summary: `${method} ${route.path}`,
