@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
 ### Added
 
 - Serve the generated document as JSON at `<docsRoute>/openapi.json`. Use the new `specRoute` option to change the path, or set it to `false` to disable the route. The route is on by default.
