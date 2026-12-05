@@ -67,6 +67,7 @@ export class AutoSwagger extends EventEmitter {
   private logger: Logger;
   private cache: CacheManager;
   private handlerSchemas = new Map<string, any>();
+  private lastScan?: { routes: RouteInfo[]; interfaces: Map<string, any> };
 
   /**
    * Create a new instance of AutoSwagger
@@ -154,6 +155,7 @@ export class AutoSwagger extends EventEmitter {
         this.cache.setInterfaces(interfaces);
       }
 
+      this.lastScan = { routes, interfaces };
       const spec = this.buildOpenApiSpec(routes, interfaces);
       this.serveSwaggerUI(spec);
 
@@ -200,11 +202,9 @@ export class AutoSwagger extends EventEmitter {
    * Get current OpenAPI spec
    */
   getSpec(): SwaggerSpec | null {
-    const routes = this.cache.getRoutes('default') || [];
-    if (routes.length === 0) return null;
+    if (!this.lastScan || this.lastScan.routes.length === 0) return null;
 
-    const interfaces = this.cache.getInterfaces() || new Map();
-    return this.buildOpenApiSpec(routes, interfaces);
+    return this.buildOpenApiSpec(this.lastScan.routes, this.lastScan.interfaces);
   }
 
   // ==========================================================================
