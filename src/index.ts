@@ -551,6 +551,7 @@ class RouteScanner {
             version,
             ...(handler?.request && { requestSchema: handler.request }),
             ...(handler?.response && { responseSchema: handler.response }),
+            ...(handler?.params && { paramSchemas: handler.params }),
             ...(statusCodes && { statusCodes }),
           });
 
@@ -790,12 +791,15 @@ class SpecBuilder {
     // Path parameters
     const pathParams = route.path.match(/\{([^}]+)\}/g);
     if (pathParams) {
-      operation.parameters = pathParams.map((param) => ({
-        name: param.slice(1, -1),
-        in: 'path',
-        required: true,
-        schema: { type: 'string' },
-      }));
+      operation.parameters = pathParams.map((param) => {
+        const name = param.slice(1, -1);
+        return {
+          name,
+          in: 'path',
+          required: true,
+          schema: route.paramSchemas?.[name] ?? { type: 'string' },
+        };
+      });
     }
 
     // Request body

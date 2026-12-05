@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Document path parameters from the handler's `Request<Params, ...>` (or `RequestHandler<...>`) type argument. A string literal union such as `status: 'open' | 'shipped'`, or a string enum, is emitted as the matching schema. Every other parameter keeps the `string` schema, because path values are strings at runtime. Thanks to [@PrathaMesh3056](https://github.com/PrathaMesh3056) ([#23](https://github.com/Nabothdaniel/Auto-swagger-project/pull/23)).
+
 ## [1.3.0] - 2026-12-05
 
 ### Changed
