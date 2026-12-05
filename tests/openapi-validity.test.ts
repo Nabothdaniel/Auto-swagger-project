@@ -8,6 +8,7 @@ import type { AutoSwaggerOptions, SwaggerSpec } from '../src';
 // regression in any of them fails here even if its own assertions pass.
 const FIXTURES: Array<[string, AutoSwaggerOptions]> = [
   ['sample routes', { routesDir: './routes' }],
+  ['convention status', { routesDir: './tests/fixtures/convention-status/routes' }],
   ['route() chains', { routesDir: './tests/fixtures/chained/routes' }],
   ['mounted routers', { routesDir: './tests/fixtures/mounted/routes' }],
   ['status codes', { routesDir: './tests/fixtures/status/routes' }],
