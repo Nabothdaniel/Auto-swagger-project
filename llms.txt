@@ -38,7 +38,8 @@ The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi
 ## Not supported yet
 
 - Query parameters.
-- Typed path parameters; they are always documented as `string`.
+- Non-string path parameter types. A value such as `{ id: number }` arrives as a
+  string and is documented as one.
 - zod, joi, or other validation library schemas. Use TypeScript types.
 
 ## Options
