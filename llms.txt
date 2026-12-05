@@ -1,0 +1,54 @@
+# @nabothdaniel/express-auto-doc-ts
+
+> Generates an OpenAPI 3.0 document from Express routes and TypeScript types,
+> without annotations. Serves Swagger UI inside the Express app.
+
+## Setup
+
+    npm install @nabothdaniel/express-auto-doc-ts
+
+    import { AutoSwagger } from '@nabothdaniel/express-auto-doc-ts';
+
+    const swagger = new AutoSwagger(app, { routesDir: './src/routes', docsRoute: '/api-docs' });
+    await swagger.initialize();
+    app.get('/openapi.json', (_req, res) => res.json(swagger.getSpec()));
+
+## Writing routes that document well
+
+- Put routes in files under `routesDir`. Routes defined elsewhere are not documented.
+- Register them with `router.get()`, `router.post()`, or `router.route()` chains.
+- Mount routers with literal prefixes: `app.use('/api', routes)`. Prefixes built
+  from variables and routers made by factory functions are not resolved.
+- Type handlers with `Request<Params, ResBody, ReqBody>`, `Response<ResBody>`, or
+  `RequestHandler<Params, ResBody, ReqBody>`.
+- Describe bodies with TypeScript interfaces or type aliases.
+- Send explicit statuses: `res.status(201).json(body)`, `res.sendStatus(204)`.
+  Constants, enum members, and numeric literal unions are read. A value typed as
+  `number` is ignored.
+- Untyped handlers fall back to names: `POST /users` uses `CreateUserRequest` and
+  `CreateUserResponse`.
+- If types live outside `routesDir` and handlers are untyped, set `typesDir`.
+
+## Do not
+
+- Do not add `@swagger` or JSDoc annotations; they are not read.
+- Do not edit the generated document. Change the route or the type instead.
+
+## Not supported yet
+
+- Query parameters.
+- Typed path parameters; they are always documented as `string`.
+- zod, joi, or other validation library schemas. Use TypeScript types.
+- A built-in raw JSON route; add `/openapi.json` as shown under Setup.
+
+## Options
+
+`title`, `version`, `description`, `docsRoute` (default `/docs`), `routesDir`,
+`typesDir`, `servers`, `securitySchemes`, `customSchemas`, `apiVersions`,
+`includeOnly`, `excludePaths`, `watchForChanges`, `inferHandlerTypes` (default
+`true`), `debugMode`.
+
+## More
+
+Full documentation is in README.md of this package and at
+https://github.com/Nabothdaniel/Auto-swagger-project
