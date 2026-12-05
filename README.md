@@ -287,6 +287,7 @@ The generated document represents literal unions with `oneOf`, arrays with `item
 | `version`           | `string`              | API version placed in the OpenAPI `info` object.                                              |
 | `description`       | `string`              | API description.                                                                              |
 | `docsRoute`         | `string`              | Express path where Swagger UI is mounted. Defaults to `/docs`.                                |
+| `specRoute`         | `string \| false`     | Path that returns the document as JSON. Defaults to `<docsRoute>/openapi.json`.               |
 | `debugMode`         | `boolean`             | Enables diagnostic logging during scanning and refreshes.                                     |
 | `routesDir`         | `string`              | Directory to scan. Defaults to common `routes`, `src/routes`, `src/api`, and `api` locations. |
 | `typesDir`          | `string \| string[]`  | Extra directories to scan for interfaces and type aliases, in addition to `routesDir`.        |
@@ -349,17 +350,17 @@ The same instance keeps the Swagger UI route registered and updates the served s
 
 The generated document gives an agent an accurate, current description of your API without hand-written annotations.
 
-### Serve the specification as JSON
+### Read the specification as JSON
 
-Agents, client generators, and tools such as Postman can read the document from a route of your own. Register it after `initialize()` resolves:
+Agents, client generators, and tools such as Postman can fetch the document from `<docsRoute>/openapi.json`, which is `/docs/openapi.json` by default. It always returns the same document as Swagger UI, including after a refresh.
 
-```typescript
-app.get('/openapi.json', (_req, res) => {
-  res.json(swagger.getSpec());
-});
+```bash
+curl http://localhost:3000/api-docs/openapi.json
 ```
 
-`getSpec()` returns `null` before initialization or when no routes were found.
+Set `specRoute` to serve it elsewhere, or to `false` to turn the route off. Middleware mounted on `docsRoute` before `initialize()`, such as authentication, also protects the default path. A custom path outside `docsRoute` needs its own protection.
+
+In code, `getSpec()` returns the document, or `null` before initialization or when no routes were found.
 
 ### Give your agent the rules
 
@@ -394,7 +395,6 @@ The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion
 These are not supported yet. Pull requests are welcome; see the open issues.
 
 - Query parameters are not documented. The fourth type argument of `Request<Params, ResBody, ReqBody, Query>` is not read.
-- The specification is served only through Swagger UI and `getSpec()`. There is no built-in route for the raw JSON document; [add your own](#serve-the-specification-as-json).
 - Schemas declared with validation libraries such as zod or joi are not read. Only TypeScript interfaces and type aliases produce schemas.
 - Handler types are resolved only when `@types/express` can be found from the scanned files. Otherwise the scanner falls back to naming conventions, and bodies without a matching type are documented as `{ "type": "object" }`.
 
