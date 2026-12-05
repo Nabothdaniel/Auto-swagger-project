@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.
+
+### Security
+
+- Upgrade `ts-morph` to 28, which resolves the moderate `minimatch` advisories that `npm audit` reported for installs of this package.
+
 ## [1.4.0] - 2026-12-05
 
 ### Added
