@@ -11,7 +11,8 @@
 
     const swagger = new AutoSwagger(app, { routesDir: './src/routes', docsRoute: '/api-docs' });
     await swagger.initialize();
-    app.get('/openapi.json', (_req, res) => res.json(swagger.getSpec()));
+
+The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi.json`).
 
 ## Writing routes that document well
 
@@ -39,11 +40,11 @@
 - Query parameters.
 - Typed path parameters; they are always documented as `string`.
 - zod, joi, or other validation library schemas. Use TypeScript types.
-- A built-in raw JSON route; add `/openapi.json` as shown under Setup.
 
 ## Options
 
-`title`, `version`, `description`, `docsRoute` (default `/docs`), `routesDir`,
+`title`, `version`, `description`, `docsRoute` (default `/docs`),
+`specRoute` (default `<docsRoute>/openapi.json`, `false` disables), `routesDir`,
 `typesDir`, `servers`, `securitySchemes`, `customSchemas`, `apiVersions`,
 `includeOnly`, `excludePaths`, `watchForChanges`, `inferHandlerTypes` (default
 `true`), `debugMode`.

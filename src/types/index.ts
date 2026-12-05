@@ -3,6 +3,8 @@ export interface AutoSwaggerOptions {
   version?: string;
   description?: string;
   docsRoute?: string;
+  /** Path that returns the document as JSON. Defaults to `<docsRoute>/openapi.json`; false disables it. */
+  specRoute?: string | false;
   debugMode?: boolean;
   routesDir?: string;
   /** Extra directories to scan for interfaces and type aliases, besides routesDir. */

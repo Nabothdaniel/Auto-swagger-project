@@ -92,6 +92,13 @@ export class AutoSwagger extends EventEmitter {
       );
     }
 
+    if (options.specRoute === '') {
+      throw new AutoSwaggerError(
+        'Invalid specRoute: use false to disable the JSON route',
+        AutoSwaggerError.CODES.CONFIGURATION_ERROR
+      );
+    }
+
     if (options.apiVersions?.some((v) => !v.version || v.version.trim() === '')) {
       throw new AutoSwaggerError(
         'Invalid API version configuration: version cannot be empty',
@@ -217,6 +224,8 @@ export class AutoSwagger extends EventEmitter {
       version: options.version || '1.0.0',
       description: options.description || 'Auto-generated API documentation',
       docsRoute: options.docsRoute || '/docs',
+      specRoute:
+        options.specRoute ?? `${(options.docsRoute || '/docs').replace(/\/+$/, '')}/openapi.json`,
       debugMode: options.debugMode || false,
       routesDir: options.routesDir || '',
       typesDir: options.typesDir || [],
@@ -258,6 +267,13 @@ export class AutoSwagger extends EventEmitter {
   private serveSwaggerUI(spec: SwaggerSpec): void {
     this.currentSpec = spec;
     if (this.swaggerUiInitialized) return;
+
+    // Registered first, because Swagger UI answers every path below docsRoute
+    if (this.options.specRoute) {
+      this.app.get(this.options.specRoute, (_req, res) => {
+        res.json(this.currentSpec);
+      });
+    }
 
     this.app.use(
       this.options.docsRoute,
@@ -335,6 +351,7 @@ export class AutoSwagger extends EventEmitter {
   private printSummary(routes: RouteInfo[], interfaces: Map<string, any>): void {
     console.log('\nSwagger Documentation Generated');
     console.log(`Documentation: ${this.options.docsRoute}`);
+    if (this.options.specRoute) console.log(`Specification: ${this.options.specRoute}`);
     console.log(`Routes: ${routes.length}`);
 
     if (this.options.apiVersions.length > 0) {
