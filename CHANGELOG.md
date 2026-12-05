@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Read status codes from constants, enum members, and unions of numeric literals when `inferHandlerTypes` is enabled, and from conditional expressions such as `res.status(found ? 200 : 404)` in every mode. A status typed as `number` or as a whole enum is still ignored. Routes that send these statuses now document the real codes instead of a single `200`.
 
+## [1.2.1] - 2026-12-05
+
+### Fixed
+
+- Stop `initialize()` from failing when a response interface is matched by naming convention and the handler sends no `200`, such as `res.status(201)` or `res.sendStatus(204)`. The interface is now linked to every successful response that has a body, so a handler that sends both `200` and `201` references it from both.
+
 ## [1.2.0] - 2026-10-12
 
 ### Added
