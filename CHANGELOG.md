@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Document optional and nullable booleans, such as `paused?: boolean`, as `{ "type": "boolean" }`. They were emitted as objects referencing a `valueOf` schema that does not exist, which made the document invalid. `true` and `false` literal types now produce boolean schemas too.
+
 ### Changed
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.
