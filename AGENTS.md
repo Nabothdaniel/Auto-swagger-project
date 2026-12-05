@@ -19,6 +19,11 @@ TypeScript types. Keep the zero-manual-annotation workflow central to changes.
 - `src/schema.ts`: converts ts-morph types to OpenAPI schemas and registers named
   schemas.
 - `src/types/index.ts`: public option and generated-document types.
+- `src/cache.ts`, `src/errors.ts`, `src/logger.ts`: scan cache, `AutoSwaggerError`,
+  and log helpers.
+- `llms.txt`: usage reference for AI agents, published with the package. Update it
+  when public behavior or options change.
+- `examples/basic/`: standalone project that installs the published package.
 - `routes/`: sample route source scanned by tests and the development server.
 - `tests/`: Jest regression and generated-spec tests.
 - `server.ts`: local sample application.

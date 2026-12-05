@@ -9,7 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Document path parameters from the handler's `Request<Params, ...>` (or `RequestHandler<...>`) type argument. A literal-union parameter such as `status: 'open' | 'shipped'` is emitted as the matching schema instead of a bare `string`, while untyped parameters keep the existing `string` schema. Path values remain strings at runtime, so non-string parameter types fall back to `string`.
+- Document path parameters from the handler's `Request<Params, ...>` (or `RequestHandler<...>`) type argument. A literal-union parameter such as `status: 'open' | 'shipped'` is emitted as the matching schema instead of a bare `string`, while untyped parameters keep the existing `string` schema. Path values remain strings at runtime, so non-string parameter types fall back to `string`. Thanks to [@PrathaMesh3056](https://github.com/PrathaMesh3056) ([#23](https://github.com/Nabothdaniel/Auto-swagger-project/pull/23)).
+
+## [1.3.0] - 2026-12-05
+
+### Changed
+
+- Reduce the published package size by no longer shipping source maps, and remove an unused internal module.
+
+### Fixed
+
+- Correct the README quick start, which defined its route outside `routesDir` and documented no routes.
+- Keep `getSpec()` returning the generated document. It returned `null` once the five minute scan cache expired.
+
+### Added
+
+- Ship `llms.txt`, a usage reference for AI coding agents, and document how to serve the specification as JSON.
+- Read status codes from constants, enum members, and unions of numeric literals when `inferHandlerTypes` is enabled, and from conditional expressions such as `res.status(found ? 200 : 404)` in every mode. A status typed as `number` or as a whole enum is still ignored. Routes that send these statuses now document the real codes instead of a single `200`.
+
+## [1.2.1] - 2026-12-05
+
+### Fixed
+
+- Stop `initialize()` from failing when a response interface is matched by naming convention and the handler sends no `200`, such as `res.status(201)` or `res.sendStatus(204)`. The interface is now linked to every successful response that has a body, so a handler that sends both `200` and `201` references it from both.
 
 ## [1.2.0] - 2026-10-12
 

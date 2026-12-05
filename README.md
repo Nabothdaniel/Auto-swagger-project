@@ -9,6 +9,82 @@ Express Auto Swagger generates an OpenAPI 3 document from an Express and TypeScr
 
 The goal is to keep API documentation close to the code that defines the API. You write ordinary Express routes and TypeScript types. The package turns them into a usable specification without requiring a second set of hand-written annotations.
 
+## At a glance
+
+This route file, with no comments or decorators:
+
+```typescript
+import { Router, Request, Response } from 'express';
+
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+}
+
+type ProductInput = Omit<Product, 'id'>;
+
+const router = Router();
+
+router.post('/products', (req: Request<{}, Product, ProductInput>, res: Response<Product>) => {
+  res.status(201).json({ id: 'p_1', ...req.body });
+});
+
+export default router;
+```
+
+generates this operation and these schemas:
+
+```json
+{
+  "paths": {
+    "/products": {
+      "post": {
+        "summary": "POST /products",
+        "tags": ["products"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProductInput" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Product" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "price": { "type": "number" }
+        },
+        "required": ["id", "name", "price"]
+      },
+      "ProductInput": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "price": { "type": "number" }
+        },
+        "required": ["name", "price"]
+      }
+    }
+  }
+}
+```
+
+The `201` comes from `res.status(201)`, the request body from the third type argument of `Request`, and `ProductInput` is expanded from `Omit<Product, 'id'>`.
+
 ## What it provides
 
 - Route discovery for TypeScript and JavaScript files in common route folders.
@@ -35,36 +111,43 @@ Express is a peer dependency and should already be installed in your project.
 
 ## Quick start
 
-Mount your routes before initializing the documentation generator. The scanner reads the source files on disk, so `routesDir` should point to the directory containing those files.
+Keep routes in their own directory. The scanner reads the source files on disk, so `routesDir` should point to the directory containing them.
 
 ```typescript
-import express from 'express';
-import { AutoSwagger } from '@nabothdaniel/express-auto-doc-ts';
+// routes/userRoutes.ts
+import { Router, Request, Response } from 'express';
 
 interface CreateUserRequest {
   name: string;
   age: number;
 }
 
-interface CreateUserResponse {
+interface User {
   id: string;
   name: string;
   age: number;
 }
 
+const router = Router();
+
+router.post('/users', (req: Request<{}, User, CreateUserRequest>, res: Response<User>) => {
+  res.status(201).json({ id: 'user-123', ...req.body });
+});
+
+export default router;
+```
+
+Mount the router, then initialize the documentation generator:
+
+```typescript
+// server.ts
+import express from 'express';
+import { AutoSwagger } from '@nabothdaniel/express-auto-doc-ts';
+import userRoutes from './routes/userRoutes';
+
 const app = express();
 app.use(express.json());
-
-app.post(
-  '/users',
-  (req: express.Request<{}, {}, CreateUserRequest>, res: express.Response<CreateUserResponse>) => {
-    res.status(201).json({
-      id: 'user-123',
-      name: req.body.name,
-      age: req.body.age,
-    });
-  }
-);
+app.use(userRoutes);
 
 const swagger = new AutoSwagger(app, {
   title: 'Users API',
@@ -74,11 +157,11 @@ const swagger = new AutoSwagger(app, {
   docsRoute: '/api-docs',
 });
 
-await swagger.initialize();
-
-app.listen(3000, () => {
-  console.log('API running at http://localhost:3000');
-  console.log('Documentation available at http://localhost:3000/api-docs');
+swagger.initialize().then(() => {
+  app.listen(3000, () => {
+    console.log('API running at http://localhost:3000');
+    console.log('Documentation available at http://localhost:3000/api-docs');
+  });
 });
 ```
 
@@ -148,7 +231,14 @@ Each operation lists the status codes its handler sends. These calls are read fr
 - `res.sendStatus(204)` and `res.status(204).end()` document `204 No Content`, without a `content` entry.
 - A bare `res.json()` or `res.send()` documents `200`.
 
-A handler with several calls, such as `404` for a missing record and `200` for the record, gets one response per code. Only numeric literals are read. A computed status such as `res.status(code)` is ignored, and a handler with no readable status keeps a single `200` response.
+A handler with several calls, such as `404` for a missing record and `200` for the record, gets one response per code.
+
+The status can be a literal or a value whose type is known:
+
+- `res.status(found ? 200 : 404)` documents both codes.
+- With `inferHandlerTypes` enabled (the default), constants such as `const CREATED = 201`, enum members such as `HttpStatus.CREATED`, and variables typed as a union such as `200 | 404` are read too.
+
+A status typed as `number`, or as a whole enum such as a `status: HttpStatus` parameter, is ignored rather than guessed. A handler with no readable status keeps a single `200` response.
 
 Inline handlers are always read. Controllers imported from other files, and helpers such as `asyncHandler(fn)`, are followed when `inferHandlerTypes` is enabled, because that is when the TypeScript checker runs.
 
@@ -241,6 +331,32 @@ process.on('SIGTERM', () => {
 
 The same instance keeps the Swagger UI route registered and updates the served specification after a refresh.
 
+## Using with AI coding agents
+
+The generated document gives an agent an accurate, current description of your API without hand-written annotations.
+
+### Serve the specification as JSON
+
+Agents, client generators, and tools such as Postman can read the document from a route of your own. Register it after `initialize()` resolves:
+
+```typescript
+app.get('/openapi.json', (_req, res) => {
+  res.json(swagger.getSpec());
+});
+```
+
+`getSpec()` returns `null` before initialization or when no routes were found.
+
+### Give your agent the rules
+
+The package ships [llms.txt](llms.txt), a short reference written for agents. After installing, it is at `node_modules/@nabothdaniel/express-auto-doc-ts/llms.txt`. Add this to your project's `AGENTS.md`, `CLAUDE.md`, or equivalent:
+
+```markdown
+API docs are generated by @nabothdaniel/express-auto-doc-ts. Before adding or
+changing a route, read node_modules/@nabothdaniel/express-auto-doc-ts/llms.txt.
+Do not write Swagger annotations or edit the generated document by hand.
+```
+
 ## Error handling
 
 Configuration and scanning failures throw `AutoSwaggerError`, which carries a `code` property. If `routesDir` is set to a directory that does not exist, `initialize()` rejects with the `ROUTE_SCAN_ERROR` code instead of serving an empty document.
@@ -258,6 +374,16 @@ try {
 ```
 
 The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion`, `RouteInfo`, `SwaggerSpec`) are exported from the package entry point.
+
+## Known limitations
+
+These are not supported yet. Pull requests are welcome; see the open issues.
+
+- Query parameters are not documented. The fourth type argument of `Request<Params, ResBody, ReqBody, Query>` is not read.
+- Path parameters are always documented as `type: string`, even when the first type argument of `Request` gives them another type.
+- The specification is served only through Swagger UI and `getSpec()`. There is no built-in route for the raw JSON document; [add your own](#serve-the-specification-as-json).
+- Schemas declared with validation libraries such as zod or joi are not read. Only TypeScript interfaces and type aliases produce schemas.
+- Handler types are resolved only when `@types/express` can be found from the scanned files. Otherwise the scanner falls back to naming conventions, and bodies without a matching type are documented as `{ "type": "object" }`.
 
 ## Why not swagger-jsdoc or swagger-autogen?
 
@@ -286,6 +412,10 @@ For example, a manually documented approach may require an annotation block:
 ```
 
 With Express Auto Swagger, the route and TypeScript request type remain the source of truth. The tradeoff is that the package follows naming conventions and currently focuses on Express rather than supporting every framework.
+
+## Project status
+
+The package is actively developed. Released changes and unreleased work are listed in [CHANGELOG.md](CHANGELOG.md), and planned features are tracked in the [open issues](https://github.com/Nabothdaniel/Auto-swagger-project/issues).
 
 ## Development
 
