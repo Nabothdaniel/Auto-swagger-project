@@ -82,6 +82,11 @@ Releases follow [Semantic Versioning](https://semver.org/): `fix` produces a
 patch release, `feat` a minor release, and a breaking change a major release.
 Tags are named `v<version>`, for example `v1.1.0`.
 
+Publishing is automatic. Merging a `release/v<version>` pull request into `main`
+runs the `Release` workflow, which publishes the version to npm when it is not
+published yet and creates the `v<version>` tag and GitHub release. The workflow
+needs the `NPM_TOKEN` repository secret.
+
 ## Labels
 
 | Label              | Meaning                                                   |
