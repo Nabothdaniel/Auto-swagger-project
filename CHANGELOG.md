@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Document query parameters from the `Query` type argument of `Request<Params, ResBody, ReqBody, Query>`. Optional properties become `required: false` ([#19](https://github.com/Nabothdaniel/Auto-swagger-project/issues/19)).
+
 ### Changed
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.

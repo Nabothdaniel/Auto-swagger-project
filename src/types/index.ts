@@ -30,6 +30,12 @@ export interface ApiVersion {
   description?: string;
 }
 
+export interface QueryParameter {
+  name: string;
+  required: boolean;
+  schema: Record<string, any>;
+}
+
 export interface RouteInfo {
   path: string;
   method: string;
@@ -42,6 +48,8 @@ export interface RouteInfo {
    * handler's params type, keyed by name. Other parameters are plain strings.
    */
   paramSchemas?: Record<string, any>;
+  /** Query parameters read from the handler's query type. */
+  queryParams?: QueryParameter[];
   /** Status codes the handler sends, read from numeric literals. Defaults to 200. */
   statusCodes?: number[];
 }
