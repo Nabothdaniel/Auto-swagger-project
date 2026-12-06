@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Document query parameters from the `Query` type argument of `Request<Params, ResBody, ReqBody, Query>`. Optional properties become `required: false` ([#19](https://github.com/Nabothdaniel/Auto-swagger-project/issues/19)).
+
 ### Changed
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.
@@ -14,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Stop documenting a required request body on `POST`, `PUT`, and `PATCH` operations whose handlers never read it. The body is kept whenever it is typed, matches a naming convention, or might be read. `RouteInfo` gains an optional `ignoresBody` field.
+- Convert Express path syntax to valid OpenAPI paths. `:id(\\d+)` and `:name.:ext` no longer produce invalid parameter names. An optional parameter such as `/users/:id?` (Express 4) or `/users{/:id}` (Express 5) is documented as `/users` and `/users/{id}`, and an Express 5 wildcard such as `/files/*path` is documented as `/files/{path}`.
 
 ### Security
 
