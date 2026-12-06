@@ -42,14 +42,21 @@ import { EventEmitter } from 'events';
 import { Logger } from './logger';
 import { AutoSwaggerError } from './errors';
 import { CacheManager } from './cache';
-import { MountTable, joinRoutePath, resolveMounts } from './mounts';
+import { MountTable, joinRoutePath, resolveMounts, toOpenApiPaths } from './mounts';
 import { HandlerTypeTable, resolveHandlerTypes } from './handlers';
 import { createSyntaxProject, findRouteCalls } from './routes';
 import { SchemaConverter, isValidSchemaName } from './schema';
 import type { AutoSwaggerOptions, RouteInfo, SwaggerSpec } from './types';
 
 export { AutoSwaggerError } from './errors';
-export type { ApiVersion, AutoSwaggerOptions, RouteInfo, ServerConfig, SwaggerSpec } from './types';
+export type {
+  ApiVersion,
+  AutoSwaggerOptions,
+  QueryParameter,
+  RouteInfo,
+  ServerConfig,
+  SwaggerSpec,
+} from './types';
 
 // ============================================================================
 // Core Class
@@ -561,15 +568,18 @@ class RouteScanner {
           const versionMatch = routePath.match(/^\/(v\d+)\//);
           const version = versionMatch ? versionMatch[1] : undefined;
 
-          routes.push({
-            method,
-            path: routePath.replace(/:([^/]+)/g, '{$1}'),
-            file: path.basename(filePath),
-            version,
-            ...(handler?.request && { requestSchema: handler.request }),
-            ...(handler?.response && { responseSchema: handler.response }),
-            ...(handler?.params && { paramSchemas: handler.params }),
-            ...(statusCodes && { statusCodes }),
+          toOpenApiPaths(routePath).forEach((openApiPath) => {
+            routes.push({
+              method,
+              path: openApiPath,
+              file: path.basename(filePath),
+              version,
+              ...(handler?.request && { requestSchema: handler.request }),
+              ...(handler?.response && { responseSchema: handler.response }),
+              ...(handler?.params && { paramSchemas: handler.params }),
+              ...(handler?.query && { queryParams: handler.query }),
+              ...(statusCodes && { statusCodes }),
+            });
           });
 
           if (this.options.debugMode) {
@@ -817,6 +827,18 @@ class SpecBuilder {
           schema: route.paramSchemas?.[name] ?? { type: 'string' },
         };
       });
+    }
+
+    if (route.queryParams) {
+      operation.parameters = [
+        ...(operation.parameters ?? []),
+        ...route.queryParams.map(({ name, required, schema }) => ({
+          name,
+          in: 'query',
+          required,
+          schema,
+        })),
+      ];
     }
 
     // Request body
