@@ -49,7 +49,14 @@ import { SchemaConverter, isValidSchemaName } from './schema';
 import type { AutoSwaggerOptions, RouteInfo, SwaggerSpec } from './types';
 
 export { AutoSwaggerError } from './errors';
-export type { ApiVersion, AutoSwaggerOptions, RouteInfo, ServerConfig, SwaggerSpec } from './types';
+export type {
+  ApiVersion,
+  AutoSwaggerOptions,
+  QueryParameter,
+  RouteInfo,
+  ServerConfig,
+  SwaggerSpec,
+} from './types';
 
 // ============================================================================
 // Core Class
@@ -569,6 +576,7 @@ class RouteScanner {
             ...(handler?.request && { requestSchema: handler.request }),
             ...(handler?.response && { responseSchema: handler.response }),
             ...(handler?.params && { paramSchemas: handler.params }),
+            ...(handler?.query && { queryParams: handler.query }),
             ...(statusCodes && { statusCodes }),
           });
 
@@ -817,6 +825,18 @@ class SpecBuilder {
           schema: route.paramSchemas?.[name] ?? { type: 'string' },
         };
       });
+    }
+
+    if (route.queryParams) {
+      operation.parameters = [
+        ...(operation.parameters ?? []),
+        ...route.queryParams.map(({ name, required, schema }) => ({
+          name,
+          in: 'query',
+          required,
+          schema,
+        })),
+      ];
     }
 
     // Request body
