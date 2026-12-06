@@ -75,6 +75,7 @@ export class SchemaConverter {
     if (type.isNull() || type.isUndefined()) return {};
     if (type.isStringLiteral()) return { type: 'string', enum: [type.getLiteralValue()] };
     if (type.isNumberLiteral()) return { type: 'number', enum: [type.getLiteralValue()] };
+    if (type.isBooleanLiteral()) return { type: 'boolean', enum: [type.getText() === 'true'] };
 
     if (type.isArray()) {
       return {
@@ -89,7 +90,13 @@ export class SchemaConverter {
       const nonNullableTypes = unionTypes.filter(
         (member) => !member.isNull() && !member.isUndefined()
       );
-      const schemas = nonNullableTypes.map((member) => this.convert(member, seen));
+      // `boolean | undefined` reaches here as `true | false | undefined`
+      const literals = nonNullableTypes.filter((member) => member.isBooleanLiteral());
+      const isWholeBoolean = literals.length === 2;
+      const schemas = nonNullableTypes
+        .filter((member) => !isWholeBoolean || !member.isBooleanLiteral())
+        .map((member) => this.convert(member, seen));
+      if (isWholeBoolean) schemas.push({ type: 'boolean' });
       const schema = schemas.length === 1 ? schemas[0] : { oneOf: schemas };
       if (hasNull) {
         return { ...schema, nullable: true };
