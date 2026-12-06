@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
 ### Added
 
 - Document query parameters from the `Query` type argument of `Request<Params, ResBody, ReqBody, Query>`. Optional properties become `required: false` ([#19](https://github.com/Nabothdaniel/Auto-swagger-project/issues/19)).
