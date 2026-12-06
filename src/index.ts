@@ -42,7 +42,7 @@ import { EventEmitter } from 'events';
 import { Logger } from './logger';
 import { AutoSwaggerError } from './errors';
 import { CacheManager } from './cache';
-import { MountTable, joinRoutePath, resolveMounts } from './mounts';
+import { MountTable, joinRoutePath, resolveMounts, toOpenApiPaths } from './mounts';
 import { HandlerTypeTable, resolveHandlerTypes } from './handlers';
 import { createSyntaxProject, findRouteCalls } from './routes';
 import { SchemaConverter, isValidSchemaName } from './schema';
@@ -568,16 +568,18 @@ class RouteScanner {
           const versionMatch = routePath.match(/^\/(v\d+)\//);
           const version = versionMatch ? versionMatch[1] : undefined;
 
-          routes.push({
-            method,
-            path: routePath.replace(/:([^/]+)/g, '{$1}'),
-            file: path.basename(filePath),
-            version,
-            ...(handler?.request && { requestSchema: handler.request }),
-            ...(handler?.response && { responseSchema: handler.response }),
-            ...(handler?.params && { paramSchemas: handler.params }),
-            ...(handler?.query && { queryParams: handler.query }),
-            ...(statusCodes && { statusCodes }),
+          toOpenApiPaths(routePath).forEach((openApiPath) => {
+            routes.push({
+              method,
+              path: openApiPath,
+              file: path.basename(filePath),
+              version,
+              ...(handler?.request && { requestSchema: handler.request }),
+              ...(handler?.response && { responseSchema: handler.response }),
+              ...(handler?.params && { paramSchemas: handler.params }),
+              ...(handler?.query && { queryParams: handler.query }),
+              ...(statusCodes && { statusCodes }),
+            });
           });
 
           if (this.options.debugMode) {
