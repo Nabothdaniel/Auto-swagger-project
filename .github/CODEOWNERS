@@ -1,0 +1,4 @@
+# Changes to workflows and release files can publish to npm or expose secrets.
+/.github/workflows/ @Nabothdaniel
+/.github/CODEOWNERS @Nabothdaniel
+/package.json @Nabothdaniel
