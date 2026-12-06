@@ -24,6 +24,7 @@ The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi
   `RequestHandler<Params, ResBody, ReqBody>`.
 - Describe bodies with TypeScript interfaces or type aliases.
 - Send explicit statuses: `res.status(201).json(body)`, `res.sendStatus(204)`.
+- For error bodies, type the response as a union such as `Response<User | ErrorBody>` and chain each call, `res.status(404).json(body)`, so each member is documented under its status.
   Constants, enum members, and numeric literal unions are read. A value typed as
   `number` is ignored.
 - Type query parameters with the fourth `Request` argument:
