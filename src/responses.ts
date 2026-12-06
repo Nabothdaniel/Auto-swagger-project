@@ -52,6 +52,53 @@ export function detectStatusCodes(
   return [...codes].sort((a, b) => a - b);
 }
 
+/**
+ * Values `handler` sends with each status, from `res.status(404).json(value)`
+ * and bare `res.json(value)` calls. Returns undefined when a status cannot be
+ * tied to its body, for example `res.status(code)` with several possible codes
+ * or a `res.status(404)` statement followed by a separate `res.json()`.
+ */
+export function readSentValues(handler: Node): Map<number, Node[]> | undefined {
+  const fn = findFunction(handler, 0, true);
+  const responseName = fn && responseParameter(fn);
+  if (!fn || !responseName) return undefined;
+
+  const sent = new Map<number, Node[]>();
+
+  for (const call of fn.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+    const callee = call.getExpression();
+    if (!Node.isPropertyAccessExpression(callee)) continue;
+
+    const method = callee.getName();
+    let receiver = callee.getExpression();
+    let code = 200;
+
+    if (method === 'status') {
+      const next = call.getParent();
+      if (!next || !Node.isPropertyAccessExpression(next)) return undefined;
+      if (!SEND_METHODS.includes(next.getName())) return undefined;
+      continue;
+    }
+    if (!SEND_METHODS.includes(method)) continue;
+
+    if (Node.isCallExpression(receiver)) {
+      const status = receiver.getExpression();
+      if (!Node.isPropertyAccessExpression(status) || status.getName() !== 'status') continue;
+      const argument = receiver.getArguments()[0];
+      const values = argument ? statusValues(argument, true) : [];
+      if (values.length !== 1) return undefined;
+      code = values[0];
+      receiver = status.getExpression();
+    }
+    if (!Node.isIdentifier(receiver) || receiver.getText() !== responseName) continue;
+
+    const value = call.getArguments()[0];
+    if (value) sent.set(code, [...(sent.get(code) ?? []), value]);
+  }
+
+  return sent;
+}
+
 function readStatus(
   callee: Node,
   args: Node[],

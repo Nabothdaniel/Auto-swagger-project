@@ -52,6 +52,8 @@ export interface RouteInfo {
   queryParams?: QueryParameter[];
   /** Status codes the handler sends, read from numeric literals. Defaults to 200. */
   statusCodes?: number[];
+  /** Schemas for the members of a union response, keyed by the status that sends them. */
+  statusResponses?: Record<number, any>;
 }
 
 export interface SwaggerSpec {

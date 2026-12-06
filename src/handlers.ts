@@ -8,6 +8,7 @@
 import path from 'path';
 import fs from 'fs';
 import { Node, Project, SourceFile, Type, ts } from 'ts-morph';
+import { readSentValues } from './responses';
 import { findRouteCalls } from './routes';
 import { SchemaConverter } from './schema';
 import type { QueryParameter } from './types';
@@ -19,6 +20,8 @@ export interface HandlerSchemas {
   params?: Record<string, any>;
   query?: QueryParameter[];
   statusCodes?: number[];
+  /** Schemas for the members of a union response, keyed by the status that sends them. */
+  statusResponses?: Record<number, any>;
 }
 
 // Positions of the types in Request<Params, ResBody, ReqBody, Query> and
@@ -154,14 +157,60 @@ function readHandlerSchemas(handler: Node, converter: SchemaConverter): HandlerS
 
   const params = readParamSchemas(specified(requestArgs[REQUEST_PARAMS]), handler, converter);
 
+  const statusResponses = responseBody && readStatusResponses(responseBody, handler, converter);
   const query = readQueryParameters(specified(requestArgs[REQUEST_QUERY]), handler, converter);
 
   return {
     ...(query && { query }),
+    ...(statusResponses && { statusResponses }),
     ...(params && { params }),
     ...(requestBody && { request: converter.reference(requestBody) }),
     ...(responseBody && { response: converter.reference(responseBody) }),
   };
+}
+
+/**
+ * Splits a union response such as `User | ErrorBody` by status code. Every
+ * value sent must match exactly one member, and every member must be sent
+ * somewhere. Otherwise nothing is returned and the whole union is documented.
+ */
+function readStatusResponses(
+  responseType: Type,
+  handler: Node,
+  converter: SchemaConverter
+): Record<number, any> | undefined {
+  if (!responseType.isUnion() || responseType.isBoolean() || responseType.isEnum()) return;
+
+  const members = responseType.getUnionTypes();
+  // null and literal members have no named shape to assign to a status
+  if (!members.every((member) => member.isObject())) return;
+
+  const sent = readSentValues(handler);
+  if (!sent) return;
+
+  const matched = new Set<Type>();
+  const entries: [number, Type[]][] = [];
+
+  for (const [code, values] of sent) {
+    const types = new Set<Type>();
+    for (const value of values) {
+      const valueType = value.getType();
+      const candidates = members.filter((member) => valueType.isAssignableTo(member));
+      if (candidates.length !== 1) return;
+      types.add(candidates[0]);
+      matched.add(candidates[0]);
+    }
+    entries.push([code, [...types]]);
+  }
+
+  if (matched.size !== members.length) return;
+
+  return Object.fromEntries(
+    entries.map(([code, types]) => {
+      const schemas = types.map((type) => converter.reference(type));
+      return [code, schemas.length === 1 ? schemas[0] : { oneOf: schemas }];
+    })
+  );
 }
 
 /**
