@@ -84,8 +84,9 @@ Tags are named `v<version>`, for example `v1.1.0`.
 
 Publishing is automatic. Merging a `release/v<version>` pull request into `main`
 runs the `Release` workflow, which publishes the version to npm when it is not
-published yet and creates the `v<version>` tag and GitHub release. The workflow
-needs the `NPM_TOKEN` repository secret.
+published yet and creates the `v<version>` tag and GitHub release. The publish job
+runs in the `npm` environment, which holds the `NPM_TOKEN` secret and asks the
+maintainer to approve each publish.
 
 ## Labels
 
