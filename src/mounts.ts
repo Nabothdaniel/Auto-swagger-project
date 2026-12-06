@@ -65,6 +65,61 @@ export function joinRoutePath(prefix: string, routePath: string): string {
   return joined.startsWith('/') ? joined : `/${joined}`;
 }
 
+// A named Express parameter: `:id`, with an optional `(regex)` and a `?`, `*` or `+`
+const OPTIONAL_SEGMENT = /\/:\w+(?:\((?:[^()\\]|\\.)*\))?\?/;
+const OPTIONAL_SEGMENT_GLOBAL = new RegExp(OPTIONAL_SEGMENT.source, 'g');
+const NAMED_PARAMETER = /:(\w+)(?:\((?:[^()\\]|\\.)*\))?[?*+]?/g;
+// Express 5 optional group: `{/:id}`. The innermost group is expanded first.
+const OPTIONAL_GROUP = /(?<!\\)\{([^{}]*)\}/;
+const OPTIONAL_GROUP_GLOBAL = new RegExp(OPTIONAL_GROUP.source, 'g');
+// Express 5 named wildcard: `/*path`
+const NAMED_WILDCARD = /(?<=\/)\*(\w+)/g;
+
+/**
+ * Converts an Express path to the OpenAPI paths it matches. Parameter names lose
+ * their regex and modifier (`:id(\\d+)` becomes `{id}`), and an Express 5
+ * wildcard such as `*path` becomes `{path}`. OpenAPI cannot mark a path segment
+ * optional, so `/users/:id?` (Express 4) and `/users{/:id}` (Express 5) both
+ * yield `/users` and `/users/{id}`. Several optional parameters yield one path
+ * for each leading run of them.
+ */
+export function toOpenApiPaths(routePath: string): string[] {
+  const pending = [routePath];
+  const expanded: string[] = [];
+
+  while (pending.length > 0) {
+    const current = pending.shift() as string;
+    const group = OPTIONAL_GROUP.exec(current);
+    if (group) {
+      // Omitting a group omits the later ones, so each path is a leading run
+      const later = current.slice(group.index + group[0].length);
+      const without = current.slice(0, group.index) + later.replace(OPTIONAL_GROUP_GLOBAL, '');
+      const withGroup = current.replace(OPTIONAL_GROUP, '$1');
+      pending.unshift(without || '/', withGroup);
+      continue;
+    }
+    const optional = OPTIONAL_SEGMENT.exec(current);
+    if (!optional) {
+      expanded.push(current);
+      continue;
+    }
+    // Express fills optional parameters left to right, so omitting one omits the later ones
+    const later = current.slice(optional.index + optional[0].length);
+    const without =
+      current.slice(0, optional.index) + later.replace(OPTIONAL_SEGMENT_GLOBAL, '') || '/';
+    const withSegment = current.replace(OPTIONAL_SEGMENT, optional[0].slice(0, -1));
+    pending.unshift(without, withSegment);
+  }
+
+  return [
+    ...new Set(
+      expanded.map((entry) =>
+        entry.replace(NAMED_WILDCARD, '{$1}').replace(NAMED_PARAMETER, '{$1}')
+      )
+    ),
+  ];
+}
+
 /**
  * Builds the mount table for a set of route files. Besides the route files
  * themselves, only the files sitting directly in the directories between the
