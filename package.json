@@ -1,6 +1,6 @@
 {
   "name": "@nabothdaniel/express-auto-doc-ts",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Automatically generate OpenAPI/Swagger documentation from Express routes with TypeScript support",
   "repository": {
     "type": "git",
