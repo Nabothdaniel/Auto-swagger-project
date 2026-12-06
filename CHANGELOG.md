@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Split a union response such as `Response<User | ErrorBody>` by status code. `User` is documented on the success status and `ErrorBody` on the error statuses that send it, instead of the whole union on every success status. The union is kept when a sent value cannot be tied to one status and one member.
+- Document query parameters from the `Query` type argument of `Request<Params, ResBody, ReqBody, Query>`. Optional properties become `required: false` ([#19](https://github.com/Nabothdaniel/Auto-swagger-project/issues/19)).
 
 ### Changed
 
 - Require Node.js 20, or 22 or newer. Node.js 18 is no longer supported.
+
+### Fixed
+
+- Split a union response such as `Response<User | ErrorBody>` by status code. `User` is documented on the success status and `ErrorBody` on the error statuses that send it, instead of the whole union on every success status. The union is kept when a sent value cannot be tied to one status and one member.
+- Convert Express path syntax to valid OpenAPI paths. `:id(\\d+)` and `:name.:ext` no longer produce invalid parameter names. An optional parameter such as `/users/:id?` (Express 4) or `/users{/:id}` (Express 5) is documented as `/users` and `/users/{id}`, and an Express 5 wildcard such as `/files/*path` is documented as `/files/{path}`.
 
 ### Security
 

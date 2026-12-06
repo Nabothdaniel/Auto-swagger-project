@@ -11,12 +11,14 @@ import { Node, Project, SourceFile, Type, ts } from 'ts-morph';
 import { readSentValues } from './responses';
 import { findRouteCalls } from './routes';
 import { SchemaConverter } from './schema';
+import type { QueryParameter } from './types';
 
 export interface HandlerSchemas {
   request?: any;
   response?: any;
   /** Schemas for path parameters typed as string literals, keyed by parameter name. */
   params?: Record<string, any>;
+  query?: QueryParameter[];
   statusCodes?: number[];
   /** Schemas for the members of a union response, keyed by the status that sends them. */
   statusResponses?: Record<number, any>;
@@ -27,6 +29,7 @@ export interface HandlerSchemas {
 const REQUEST_PARAMS = 0;
 const REQUEST_RES_BODY = 1;
 const REQUEST_REQ_BODY = 2;
+const REQUEST_QUERY = 3;
 const RESPONSE_RES_BODY = 0;
 
 export class HandlerTypeTable {
@@ -127,7 +130,7 @@ function collectHandlerTypes(
     try {
       const schemas = readHandlerSchemas(route.handlers[route.handlers.length - 1], converter);
       if (route.statusCodes) schemas.statusCodes = route.statusCodes;
-      if (schemas.params || schemas.request || schemas.response || schemas.statusCodes) {
+      if (Object.keys(schemas).length > 0) {
         table.set(filePath, route.receiver, route.method, route.path, schemas);
       }
     } catch (error) {
@@ -155,8 +158,10 @@ function readHandlerSchemas(handler: Node, converter: SchemaConverter): HandlerS
   const params = readParamSchemas(specified(requestArgs[REQUEST_PARAMS]), handler, converter);
 
   const statusResponses = responseBody && readStatusResponses(responseBody, handler, converter);
+  const query = readQueryParameters(specified(requestArgs[REQUEST_QUERY]), handler, converter);
 
   return {
+    ...(query && { query }),
     ...(statusResponses && { statusResponses }),
     ...(params && { params }),
     ...(requestBody && { request: converter.reference(requestBody) }),
@@ -231,6 +236,28 @@ function readParamSchemas(
   });
 
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/**
+ * One query parameter for each property of the handler's query type. Express
+ * defaults that type to `ParsedQs`, which names no parameters.
+ */
+function readQueryParameters(
+  queryType: Type | undefined,
+  handler: Node,
+  converter: SchemaConverter
+): QueryParameter[] | undefined {
+  if (!queryType || !(queryType.isObject() || queryType.isIntersection())) return undefined;
+  if (queryType.isArray() || queryType.getSymbol()?.getName() === 'ParsedQs') return undefined;
+
+  const parameters = queryType.getProperties().map((property) => ({
+    name: property.getName(),
+    required: !property.isOptional(),
+    // A parameter that is present is never undefined or null
+    schema: converter.reference(property.getTypeAtLocation(handler).getNonNullableType()),
+  }));
+
+  return parameters.length > 0 ? parameters : undefined;
 }
 
 /**

@@ -27,6 +27,8 @@ The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi
 - For error bodies, type the response as a union such as `Response<User | ErrorBody>` and chain each call, `res.status(404).json(body)`, so each member is documented under its status.
   Constants, enum members, and numeric literal unions are read. A value typed as
   `number` is ignored.
+- Type query parameters with the fourth `Request` argument:
+  `Request<Params, ResBody, ReqBody, { page?: string }>`.
 - Untyped handlers fall back to names: `POST /users` uses `CreateUserRequest` and
   `CreateUserResponse`.
 - If types live outside `routesDir` and handlers are untyped, set `typesDir`.
@@ -38,7 +40,6 @@ The document is served as JSON at `/api-docs/openapi.json` (`<docsRoute>/openapi
 
 ## Not supported yet
 
-- Query parameters.
 - Non-string path parameter types. A value such as `{ id: number }` arrives as a
   string and is documented as one.
 - zod, joi, or other validation library schemas. Use TypeScript types.

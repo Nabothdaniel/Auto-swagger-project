@@ -237,6 +237,23 @@ router.get('/orders/:status/:id', (req: Request<{ status: OrderStatus; id: strin
 
 `status` references the `OrderStatus` schema and `id` stays a string. String literals, unions of them, and string enums are documented this way. Every other parameter, including `number` and branded strings, is documented as `{ "type": "string" }`, because Express passes path values as strings.
 
+## Query parameters
+
+With `inferHandlerTypes` enabled, each property of the fourth type argument of `Request<Params, ResBody, ReqBody, Query>` becomes an `in: query` parameter:
+
+```typescript
+interface ListProductsQuery {
+  page?: number;
+  sort: 'price' | 'name';
+}
+
+router.get('/products', (req: Request<{}, Product[], never, ListProductsQuery>, res) => {
+  res.json([]);
+});
+```
+
+`page` is documented as optional and `sort` as required. A handler without a query type gets no query parameters.
+
 ## Response status codes
 
 Each operation lists the status codes its handler sends. These calls are read from the handler body:
@@ -390,13 +407,12 @@ try {
 }
 ```
 
-The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion`, `RouteInfo`, `SwaggerSpec`) are exported from the package entry point.
+The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion`, `RouteInfo`, `QueryParameter`, `SwaggerSpec`) are exported from the package entry point.
 
 ## Known limitations
 
 These are not supported yet. Pull requests are welcome; see the open issues.
 
-- Query parameters are not documented. The fourth type argument of `Request<Params, ResBody, ReqBody, Query>` is not read.
 - Schemas declared with validation libraries such as zod or joi are not read. Only TypeScript interfaces and type aliases produce schemas.
 - Handler types are resolved only when `@types/express` can be found from the scanned files. Otherwise the scanner falls back to naming conventions, and bodies without a matching type are documented as `{ "type": "object" }`.
 
