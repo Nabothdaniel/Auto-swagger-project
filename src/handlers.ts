@@ -20,6 +20,7 @@ export interface HandlerSchemas {
   params?: Record<string, any>;
   query?: QueryParameter[];
   statusCodes?: number[];
+  ignoresBody?: boolean;
   /** Schemas for the members of a union response, keyed by the status that sends them. */
   statusResponses?: Record<number, any>;
 }
@@ -130,6 +131,7 @@ function collectHandlerTypes(
     try {
       const schemas = readHandlerSchemas(route.handlers[route.handlers.length - 1], converter);
       if (route.statusCodes) schemas.statusCodes = route.statusCodes;
+      if (route.ignoresBody) schemas.ignoresBody = true;
       if (Object.keys(schemas).length > 0) {
         table.set(filePath, route.receiver, route.method, route.path, schemas);
       }

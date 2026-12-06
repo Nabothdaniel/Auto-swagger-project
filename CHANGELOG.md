@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Stop documenting a required request body on `POST`, `PUT`, and `PATCH` operations whose handlers never read it. The body is kept whenever it is typed, matches a naming convention, or might be read. `RouteInfo` gains an optional `ignoresBody` field.
 - Split a union response such as `Response<User | ErrorBody>` by status code. `User` is documented on the success status and `ErrorBody` on the error statuses that send it, instead of the whole union on every success status. The union is kept when a sent value cannot be tied to one status and one member.
 - Document optional and nullable booleans, such as `paused?: boolean`, as `{ "type": "boolean" }`. They were emitted as objects referencing a `valueOf` schema that does not exist, which made the document invalid. `true` and `false` literal types now produce boolean schemas too.
 - Convert Express path syntax to valid OpenAPI paths. `:id(\\d+)` and `:name.:ext` no longer produce invalid parameter names. An optional parameter such as `/users/:id?` (Express 4) or `/users{/:id}` (Express 5) is documented as `/users` and `/users/{id}`, and an Express 5 wildcard such as `/files/*path` is documented as `/files/{path}`.
