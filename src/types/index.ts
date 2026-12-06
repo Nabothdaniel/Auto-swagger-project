@@ -54,6 +54,8 @@ export interface RouteInfo {
   statusCodes?: number[];
   /** Set when no handler can read the request body, so none is documented. */
   ignoresBody?: boolean;
+  /** Schemas for the members of a union response, keyed by the status that sends them. */
+  statusResponses?: Record<number, any>;
 }
 
 export interface SwaggerSpec {

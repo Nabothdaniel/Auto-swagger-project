@@ -273,6 +273,8 @@ The status can be a literal or a value whose type is known:
 
 A status typed as `number`, or as a whole enum such as a `status: HttpStatus` parameter, is ignored rather than guessed. A handler with no readable status keeps a single `200` response.
 
+With `inferHandlerTypes` enabled, a union response is split by status. For `Response<User | ErrorBody>`, a handler that calls `res.status(404).json({ error })` and `res.json(user)` documents `ErrorBody` under `404` and `User` under `200`. The whole union stays on the success statuses when a value matches no member or several, a member is never sent directly, or a status is set apart from its body.
+
 Inline handlers are always read. Controllers imported from other files, and helpers such as `asyncHandler(fn)`, are followed when `inferHandlerTypes` is enabled, because that is when the TypeScript checker runs.
 
 ## How type inference works
