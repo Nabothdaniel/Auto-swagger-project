@@ -415,7 +415,7 @@ The option and document types (`AutoSwaggerOptions`, `ServerConfig`, `ApiVersion
 
 These are not supported yet. Pull requests are welcome; see the open issues.
 
-- Schemas declared with validation libraries such as zod or joi are not read. Only TypeScript interfaces and type aliases produce schemas.
+- Validation library schemas such as zod or joi are not read at runtime. Zod types work through TypeScript: `type CreateUser = z.infer<typeof createUserSchema>` (or `z.input`, `z.output`) used in `Request<P, Res, CreateUser>` is documented as the `CreateUser` schema. Refinements that do not change the TypeScript type, such as `.email()`, `.min()`, or `.int()`, are not reflected. Declare the alias in your project and use it in the handler annotation to get a `$ref`; a bare `z.infer<...>` in the annotation is inlined.
 - Handler types are resolved only when `@types/express` can be found from the scanned files. Otherwise the scanner falls back to naming conventions, and bodies without a matching type are documented as `{ "type": "object" }`.
 
 ## Why not swagger-jsdoc or swagger-autogen?

@@ -10,7 +10,7 @@ import fs from 'fs';
 import { Node, Project, SourceFile, Type, ts } from 'ts-morph';
 import { readSentValues } from './responses';
 import { findRouteCalls } from './routes';
-import { SchemaConverter } from './schema';
+import { SchemaConverter, isUserDeclared } from './schema';
 import type { QueryParameter } from './types';
 
 export interface HandlerSchemas {
@@ -166,9 +166,37 @@ function readHandlerSchemas(handler: Node, converter: SchemaConverter): HandlerS
     ...(query && { query }),
     ...(statusResponses && { statusResponses }),
     ...(params && { params }),
-    ...(requestBody && { request: converter.reference(requestBody) }),
-    ...(responseBody && { response: converter.reference(responseBody) }),
+    ...(requestBody && {
+      request: converter.reference(requestBody, annotatedAlias(handler, 0, REQUEST_REQ_BODY)),
+    }),
+    ...(responseBody && {
+      response: converter.reference(
+        responseBody,
+        annotatedAlias(handler, 1, RESPONSE_RES_BODY) ??
+          annotatedAlias(handler, 0, REQUEST_RES_BODY)
+      ),
+    }),
   };
+}
+
+/**
+ * Name of the project type alias written as a type argument of a handler
+ * parameter annotation, such as `CreateUser` in `Request<P, R, CreateUser>`.
+ * Aliases of inferred types, like `z.infer<typeof schema>`, lose their own name
+ * in the checker, so the annotation is the only place the name survives.
+ */
+function annotatedAlias(handler: Node, paramIndex: number, argIndex: number): string | undefined {
+  if (!Node.isFunctionLikeDeclaration(handler)) return undefined;
+  const typeNode = handler.getParameters()[paramIndex]?.getTypeNode();
+  if (!Node.isTypeReference(typeNode)) return undefined;
+
+  const argument = typeNode.getTypeArguments()[argIndex];
+  if (!Node.isTypeReference(argument) || argument.getTypeArguments().length > 0) return undefined;
+
+  const symbol = argument.getTypeName().getSymbol();
+  const target = symbol?.getAliasedSymbol() ?? symbol;
+  const isAlias = target?.getDeclarations().every((d) => Node.isTypeAliasDeclaration(d));
+  return isAlias && isUserDeclared(target) ? target?.getName() : undefined;
 }
 
 /**

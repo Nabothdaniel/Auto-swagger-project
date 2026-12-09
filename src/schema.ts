@@ -25,6 +25,35 @@ export function isUserDeclared(symbol: MorphSymbol | undefined): boolean {
   });
 }
 
+/**
+ * Combines the single-value enums of a literal union into one enum per type, so
+ * `'admin' | 'member'` is `{ type: 'string', enum: ['admin', 'member'] }`.
+ */
+function mergeLiteralEnums(schemas: any[]): any[] {
+  const isLiteral = (schema: any) =>
+    Object.keys(schema).length === 2 &&
+    typeof schema.type === 'string' &&
+    Array.isArray(schema.enum);
+  const result: any[] = [];
+  const byType = new Map<string, any>();
+
+  for (const schema of schemas) {
+    if (!isLiteral(schema)) {
+      result.push(schema);
+      continue;
+    }
+    const existing = byType.get(schema.type);
+    if (existing) {
+      existing.enum.push(...schema.enum.filter((value: unknown) => !existing.enum.includes(value)));
+    } else {
+      const copy = { type: schema.type, enum: [...schema.enum] };
+      byType.set(schema.type, copy);
+      result.push(copy);
+    }
+  }
+  return result;
+}
+
 export class SchemaConverter {
   constructor(private schemas: Map<string, any>) {}
 
@@ -49,9 +78,15 @@ export class SchemaConverter {
 
   /**
    * Schema for a type used by an operation: a `$ref` for named project types,
-   * arrays of them, and an inline schema for everything else.
+   * arrays of them, and an inline schema for everything else. `aliasName` is a
+   * project type alias that names the type but is not recoverable from it.
    */
-  reference(type: Type): any {
+  reference(type: Type, aliasName?: string): any {
+    if (aliasName && isValidSchemaName(aliasName) && !type.isArray()) {
+      this.register(aliasName, type, false);
+      return { $ref: `#/components/schemas/${aliasName}` };
+    }
+
     if (type.isArray()) {
       return { type: 'array', items: this.reference(type.getArrayElementTypeOrThrow()) };
     }
@@ -97,7 +132,8 @@ export class SchemaConverter {
         .filter((member) => !isWholeBoolean || !member.isBooleanLiteral())
         .map((member) => this.convert(member, seen));
       if (isWholeBoolean) schemas.push({ type: 'boolean' });
-      const schema = schemas.length === 1 ? schemas[0] : { oneOf: schemas };
+      const merged = mergeLiteralEnums(schemas);
+      const schema = merged.length === 1 ? merged[0] : { oneOf: merged };
       if (hasNull) {
         return { ...schema, nullable: true };
       }
