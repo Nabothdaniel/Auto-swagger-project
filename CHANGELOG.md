@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Stay silent on startup unless `debugMode` is `true`. The route and interface summary (including `Interfaces: <n>`) and the `Initializing AutoSwagger...` line were printed on every start. Warnings and errors are still logged.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added
