@@ -133,7 +133,7 @@ export class AutoSwagger extends EventEmitter {
    */
   async initialize(): Promise<void> {
     try {
-      this.logger.info('Initializing AutoSwagger...');
+      this.logger.debug('Initializing AutoSwagger...');
 
       let routes = this.cache.getRoutes('default');
       let interfaces = this.cache.getInterfaces();
@@ -356,6 +356,7 @@ export class AutoSwagger extends EventEmitter {
   }
 
   private printSummary(routes: RouteInfo[], interfaces: Map<string, any>): void {
+    if (!this.options.debugMode) return;
     console.log('\nSwagger Documentation Generated');
     console.log(`Documentation: ${this.options.docsRoute}`);
     if (this.options.specRoute) console.log(`Specification: ${this.options.specRoute}`);

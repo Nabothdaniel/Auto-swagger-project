@@ -309,7 +309,7 @@ The generated document represents literal unions with `oneOf`, arrays with `item
 | `description`       | `string`              | API description.                                                                              |
 | `docsRoute`         | `string`              | Express path where Swagger UI is mounted. Defaults to `/docs`.                                |
 | `specRoute`         | `string \| false`     | Path that returns the document as JSON. Defaults to `<docsRoute>/openapi.json`.               |
-| `debugMode`         | `boolean`             | Enables diagnostic logging during scanning and refreshes.                                     |
+| `debugMode`         | `boolean`             | Enables diagnostic logging, including the startup route summary. Off by default.              |
 | `routesDir`         | `string`              | Directory to scan. Defaults to common `routes`, `src/routes`, `src/api`, and `api` locations. |
 | `typesDir`          | `string \| string[]`  | Extra directories to scan for interfaces and type aliases, in addition to `routesDir`.        |
 | `servers`           | `ServerConfig[]`      | Server URLs included in the generated document.                                               |
