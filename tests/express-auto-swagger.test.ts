@@ -60,10 +60,8 @@ describe('AutoSwagger', () => {
       type: 'object',
       properties: {
         role: {
-          oneOf: [
-            { type: 'string', enum: ['admin'] },
-            { type: 'string', enum: ['member'] },
-          ],
+          type: 'string',
+          enum: ['admin', 'member'],
         },
         preferences: { $ref: '#/components/schemas/UserPreferences' },
         tags: { type: 'array', items: { type: 'string' } },

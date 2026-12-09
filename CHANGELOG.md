@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Document zod schemas through their inferred types. `type CreateUser = z.infer<typeof schema>` (also `z.input` and `z.output`) used in a handler annotation is documented as the `CreateUser` schema, and the operation references it with a `$ref`. Previously the body was inlined and the type name was lost. Refinements that do not change the TypeScript type are not reflected.
+
+### Changed
+
+- Document a union of string, number, or boolean literals as one enum, such as `{ "type": "string", "enum": ["admin", "member"] }`, instead of a `oneOf` of single-value enums.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

@@ -71,16 +71,12 @@ describe('handler type inference', () => {
   it('documents string enums and mapped params types', () => {
     expect(spec.paths['/regions/{region}'].get.parameters[0].schema).toEqual(ref('Region'));
     expect(spec.components.schemas.Region).toEqual({
-      oneOf: [
-        { type: 'string', enum: ['north'] },
-        { type: 'string', enum: ['south'] },
-      ],
+      type: 'string',
+      enum: ['north', 'south'],
     });
     expect(spec.paths['/picked/{status}'].get.parameters[0].schema).toEqual({
-      oneOf: [
-        { type: 'string', enum: ['new'] },
-        { type: 'string', enum: ['used'] },
-      ],
+      type: 'string',
+      enum: ['new', 'used'],
     });
   });
 
@@ -107,10 +103,8 @@ describe('handler type inference', () => {
         name: { type: 'string' },
         price: { type: 'number' },
         status: {
-          oneOf: [
-            { type: 'string', enum: ['draft'] },
-            { type: 'string', enum: ['live'] },
-          ],
+          type: 'string',
+          enum: ['draft', 'live'],
         },
       },
       required: ['name', 'price', 'status'],

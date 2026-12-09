@@ -32,10 +32,8 @@ describe('query parameters', () => {
       query('page', false, { type: 'number' }),
       query('search', false, { type: 'string' }),
       query('sort', true, {
-        oneOf: expect.arrayContaining([
-          { type: 'string', enum: ['price'] },
-          { type: 'string', enum: ['name'] },
-        ]),
+        type: 'string',
+        enum: ['price', 'name'],
       }),
       query('tags', false, { type: 'array', items: { type: 'string' } }),
     ]);
